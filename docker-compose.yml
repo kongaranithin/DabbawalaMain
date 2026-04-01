@@ -1,0 +1,30 @@
+version: '3.8'
+services:
+  redis:
+    image: redis:7
+    container_name: new_dabbawalaaa_redis
+    ports:
+      - '6379:6379'
+    restart: unless-stopped
+
+  web:
+    build: .
+    command: bash -c "python backend/manage.py migrate && python backend/manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - ./:/app
+    ports:
+      - '8000:8000'
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - redis
+
+  worker:
+    build: .
+    command: bash -c "celery -A backend.core worker -l info"
+    volumes:
+      - ./:/app
+    depends_on:
+      - redis
+
+# Note: This docker-compose is a starter. The Dockerfile must set WORKDIR /app and install requirements.
